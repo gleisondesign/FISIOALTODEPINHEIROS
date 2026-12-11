@@ -8180,5 +8180,57 @@ document.addEventListener('DOMContentLoaded', () => {
 })();
 </script>
 
+
+
+
+<!-- =========================================
+     WHATSAPP: IDENTIFICA QUEM VEIO DO ANÚNCIO DO GOOGLE
+     Se o visitante chegou por um anúncio (gclid/gbraid/wbraid na URL),
+     a mensagem do WhatsApp troca "pelo site" por
+     "pelo anúncio da Clínica no Google". Vale por 30 dias no mesmo aparelho.
+     Colar logo antes do </body>.
+     ========================================= -->
+<script>
+(function () {
+  var CHAVE = 'fap_origem_anuncio';
+  var VALIDADE = 30 * 24 * 60 * 60 * 1000; // 30 dias
+
+  // 1) Detecta se a visita veio de anúncio do Google
+  try {
+    var p = new URLSearchParams(window.location.search);
+    if (p.get('gclid') || p.get('gbraid') || p.get('wbraid')) {
+      localStorage.setItem(CHAVE, String(Date.now()));
+    }
+  } catch (e) {}
+
+  function veioDoAnuncio() {
+    try {
+      var t = parseInt(localStorage.getItem(CHAVE), 10);
+      return !!t && (Date.now() - t) < VALIDADE;
+    } catch (e) { return false; }
+  }
+
+  // 2) Ajusta a mensagem no momento do clique (vale para todos os botões wa.me)
+  document.addEventListener('click', function (ev) {
+    if (!veioDoAnuncio()) return;
+    var link = ev.target.closest && ev.target.closest('a[href*="wa.me"]');
+    if (!link || link.dataset.fapAnuncio === '1') return;
+
+    try {
+      var url = new URL(link.href);
+      var texto = url.searchParams.get('text') || '';
+      var novo = /pelo site/i.test(texto)
+        ? texto.replace(/pelo site( da cl[ií]nica)?/i, 'pelo anúncio da Clínica no Google')
+        : 'Olá, vim pelo anúncio da Clínica no Google. ' + texto;
+      link.href = url.origin + url.pathname + '?text=' + encodeURIComponent(novo.trim());
+      link.dataset.fapAnuncio = '1';
+    } catch (e) {}
+  }, true);
+})();
+</script>
+
+
+
+  
 </body>
 </html>
